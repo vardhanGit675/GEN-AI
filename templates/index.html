@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-body" id="chat-window" style="height:60vh; overflow:auto;">
+        <div id="messages"></div>
+      </div>
+      <div class="card-footer">
+        <form id="summ-form" enctype="multipart/form-data">
+          <div class="mb-2">
+            <textarea class="form-control" name="text" id="text" placeholder="Paste text here or upload a file..." rows="3"></textarea>
+          </div>
+          <div class="row">
+            <div class="col-md-6">
+              <input class="form-control" type="file" name="file" id="file">
+            </div>
+            <div class="col-md-6 text-end">
+              <select class="form-select d-inline w-50" name="mode" id="mode">
+                <option value="both" selected>Both</option>
+                <option value="extractive">Extractive</option>
+                <option value="abstractive">Abstractive</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Summarize</button>
+
+              <select name="ocr_mode" id="ocr_mode" class="form-select mt-2">
+                <option value="tesseract">Fast Mode (Tesseract)</option>
+                <option value="paddle">Accurate Mode (PaddleOCR)</option>
+                <option value="vision">AI Vision Mode (Donut Model)</option>
+              </select>
+
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- UPDATED DASHBOARD ANALYZER -->
+    <div class="mt-3">
+      <h5>Dashboard Analyzer</h5>
+      <form id="dash-form" enctype="multipart/form-data">
+        <div class="row">
+
+          <div class="col-md-8">
+            <input class="form-control" type="file" name="image" id="image" accept="image/*">
+          </div>
+
+          <div class="col-md-4">
+            <select id="ocr_mode_dash" name="ocr_mode" class="form-select mb-2">
+              <option value="tesseract" selected>Fast Mode (Tesseract)</option>
+              <option value="paddle">Accurate Mode (PaddleOCR)</option>
+              <option value="vision">AI Vision Mode (Donut/TrOCR)</option>
+            </select>
+            <button class="btn btn-success w-100" type="submit">Analyze Dashboard</button>
+          </div>
+
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h5>Options & Exports</h5>
+        <p>Download summary as PDF/TXT or export analysis.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const msgBox = document.getElementById('messages');
+function appendMessage(who, text){
+  const el = document.createElement('div');
+  el.className = who === 'user' ? 'text-end mb-2' : 'text-start mb-2';
+  el.innerHTML = '<div class="d-inline-block p-2 rounded ' +
+    (who==='user' ? 'bg-primary text-white' : 'bg-light') +
+    '">' + text + '</div>';
+  msgBox.appendChild(el);
+  msgBox.scrollTop = msgBox.scrollHeight;
+}
+
+document.getElementById('summ-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  appendMessage('user', document.getElementById('text').value || 'Uploaded file');
+  const form = new FormData(e.target);
+  const res = await fetch('/summarize', {method:'POST', body: form});
+  const data = await res.json();
+  if(data.status==='ok'){
+    const r = data.result;
+    if(r.extractive) appendMessage('bot', '<b>Extractive:</b><br/>' + r.extractive.replace(/\n/g,'<br/>'));
+    if(r.abstractive) appendMessage('bot', '<b>Abstractive:</b><br/>' + r.abstractive.replace(/\n/g,'<br/>'));
+  } else {
+    appendMessage('bot','Error: ' + (data.message || 'Unknown'));
+  }
+});
+
+document.getElementById('dash-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  appendMessage('user', 'Uploaded dashboard image');
+  const form = new FormData(e.target);
+
+  const res = await fetch('/analyze_dashboard', {method:'POST', body: form});
+  const data = await res.json();
+
+  if(data.status==='ok'){
+    appendMessage('bot', '<b>Dashboard Insights</b><br/>' +
+      (data.insights.narrative || 'No narrative'));
+  } else {
+    appendMessage('bot','Error analyzing dashboard.');
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+flask
+werkzeug
+pandas
+numpy
+nltk
+transformers>=4.0.0
+torch
+sentencepiece
+pdfplumber
+python-docx
+openpyxl
+pytesseract
+opencv-python-headless
+scikit-learn
+python-multipart
+gunicorn
+reportlab
+
+pip install pytesseract pillow opencv-python-headless
